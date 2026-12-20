@@ -95,3 +95,38 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  sync-to-hugging-face:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate Hugging Face configuration
+        env:
+          HF_REPO_ID: ${{ vars.HF_REPO_ID }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${HF_REPO_ID}" ]]; then
+            echo "::error::Set the repository variable HF_REPO_ID (for example, your-user/your-space)."
+            exit 1
+          fi
+
+          if [[ -z "${HF_TOKEN}" ]]; then
+            echo "::error::Set the repository secret HF_TOKEN."
+            exit 1
+          fi
+
+      - name: Sync to Hugging Face
+        uses: huggingface/hub-sync@main
+        with:
+          github_repo_id: ${{ github.repository }}
+          huggingface_repo_id: ${{ vars.HF_REPO_ID }}
+          hf_token: ${{ secrets.HF_TOKEN }}
+          repo_type: space
+          space_sdk: gradio
+          delete_removed: false
